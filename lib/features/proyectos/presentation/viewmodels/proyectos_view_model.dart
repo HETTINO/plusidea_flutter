@@ -45,9 +45,13 @@ class ProyectosViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> cargar() async {
-    _estado = ViewState.cargando;
-    notifyListeners();
+  /// Con [mostrarCarga] en false se vuelve a consultar al servicio sin
+  /// mostrar el indicador de carga (por ejemplo, al volver del detalle).
+  Future<void> cargar({bool mostrarCarga = true}) async {
+    if (mostrarCarga) {
+      _estado = ViewState.cargando;
+      notifyListeners();
+    }
     try {
       _items = await _repo.getAll();
       _estado = _items.isEmpty ? ViewState.vacio : ViewState.datos;
