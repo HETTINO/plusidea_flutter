@@ -6,6 +6,7 @@ import '../../../../core/utils/formato.dart';
 import '../../../../core/widgets/encabezado_lista.dart';
 import '../../../../core/widgets/estado_vista.dart';
 import '../../../../core/widgets/tarjeta_plus.dart';
+import '../../../auth/presentation/viewmodels/auth_view_model.dart';
 import '../../domain/entities/proyecto.dart';
 import '../../domain/entities/tipo_contenido.dart';
 import '../tipo_contenido_ui.dart';
@@ -65,6 +66,7 @@ class _ProyectosPageState extends State<ProyectosPage> {
               children: [
                 EncabezadoLista(
                   titulo: 'Mis Proyectos',
+                  subtitulo: context.watch<AuthViewModel>().email,
                   tooltipAgregar: 'Nuevo proyecto',
                   onAgregar: _nuevo,
                 ),

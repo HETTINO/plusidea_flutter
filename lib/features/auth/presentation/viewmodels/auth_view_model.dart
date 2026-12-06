@@ -22,17 +22,22 @@ class AuthViewModel extends ChangeNotifier {
   bool _cargando = false;
   String? _error;
   String? _aviso;
+  String? _email;
 
   AuthStatus get status => _status;
   bool get cargando => _cargando;
   String? get error => _error;
   String? get aviso => _aviso;
 
+  /// Correo de la cuenta con la sesión iniciada.
+  String? get email => _email;
+
   /// Se llama desde la pantalla de bienvenida: restaura la sesión guardada.
   Future<void> iniciar() async {
     try {
       final ok = await _repo.restoreSession();
       _status = ok ? AuthStatus.autenticado : AuthStatus.noAutenticado;
+      if (ok) _email = await _repo.correoActual();
     } catch (_) {
       _status = AuthStatus.noAutenticado;
     }
@@ -41,16 +46,19 @@ class AuthViewModel extends ChangeNotifier {
 
   Future<bool> signIn(String email, String password) => _ejecutar(() async {
         await _repo.signIn(email.trim(), password);
+        _email = await _repo.correoActual();
         _status = AuthStatus.autenticado;
       });
 
   Future<bool> signUp(String email, String password) => _ejecutar(() async {
         await _repo.signUp(email.trim(), password);
+        _email = await _repo.correoActual();
         _status = AuthStatus.autenticado;
       });
 
   Future<void> cerrarSesion() async {
     await _repo.signOut();
+    _email = null;
     _error = null;
     _aviso = null;
     _status = AuthStatus.noAutenticado;
