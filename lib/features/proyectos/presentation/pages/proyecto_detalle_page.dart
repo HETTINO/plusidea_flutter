@@ -44,6 +44,22 @@ class ProyectoDetallePage extends StatelessWidget {
                               ?.copyWith(fontWeight: FontWeight.w800),
                         ),
                       ),
+                      if (vm.proyecto != null) ...[
+                        IconButton(
+                          tooltip: 'Editar',
+                          onPressed: vm.eliminando
+                              ? null
+                              : () => _editar(context, vm),
+                          icon: const Icon(Icons.edit_outlined),
+                        ),
+                        IconButton(
+                          tooltip: 'Eliminar',
+                          onPressed: vm.eliminando
+                              ? null
+                              : () => _eliminar(context, vm),
+                          icon: const Icon(Icons.delete_outline),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -64,6 +80,53 @@ class ProyectoDetallePage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Abre el formulario en modo edición y, si se guardaron cambios, vuelve a
+/// consultar el proyecto al servicio.
+Future<void> _editar(BuildContext context, ProyectoDetalleViewModel vm) async {
+  final cambio = await context.push<bool>('/proyectos/${vm.id}/editar');
+  if (cambio == true) await vm.cargar(mostrarCarga: false);
+}
+
+/// Pide confirmación y elimina el proyecto.
+Future<void> _eliminar(
+  BuildContext context,
+  ProyectoDetalleViewModel vm,
+) async {
+  final cs = Theme.of(context).colorScheme;
+  final confirmar = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: const Text('Eliminar proyecto'),
+      content: const Text(
+        '¿Seguro que quieres eliminar este proyecto? Esta acción no se puede deshacer.',
+      ),
+      actions: [
+        OutlinedButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: cs.error,
+            foregroundColor: cs.onError,
+          ),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Eliminar'),
+        ),
+      ],
+    ),
+  );
+  if (confirmar != true || !context.mounted) return;
+
+  final error = await vm.eliminar();
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(error ?? 'Proyecto eliminado')),
+  );
+  if (error == null) context.pop(true); // la lista se vuelve a consultar
 }
 
 class _Detalle extends StatelessWidget {

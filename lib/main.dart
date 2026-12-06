@@ -18,6 +18,7 @@ import 'features/locaciones/domain/repositories/locacion_repository.dart';
 import 'features/locaciones/presentation/viewmodels/locaciones_view_model.dart';
 import 'features/proyectos/data/repositories/proyecto_repository_impl.dart';
 import 'features/proyectos/domain/repositories/proyecto_repository.dart';
+import 'features/proyectos/domain/usecases/actualizar_proyecto.dart';
 import 'features/proyectos/domain/usecases/crear_proyecto.dart';
 import 'features/proyectos/presentation/viewmodels/proyectos_view_model.dart';
 
@@ -53,6 +54,13 @@ class PlusideaApp extends StatelessWidget {
         // Caso de uso (regla de negocio)
         Provider<CrearProyecto>(
           create: (c) => CrearProyecto(
+            c.read<ProyectoRepository>(),
+            c.read<EmpresaRepository>(),
+            c.read<LocacionRepository>(),
+          ),
+        ),
+        Provider<ActualizarProyecto>(
+          create: (c) => ActualizarProyecto(
             c.read<ProyectoRepository>(),
             c.read<EmpresaRepository>(),
             c.read<LocacionRepository>(),

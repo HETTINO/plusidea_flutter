@@ -10,12 +10,16 @@ import '../../../empresas/domain/repositories/empresa_repository.dart';
 import '../../../locaciones/domain/repositories/locacion_repository.dart';
 import '../../domain/entities/proyecto.dart';
 import '../../domain/entities/tipo_contenido.dart';
+import '../../domain/repositories/proyecto_repository.dart';
+import '../../domain/usecases/actualizar_proyecto.dart';
 import '../../domain/usecases/crear_proyecto.dart';
 import '../tipo_contenido_ui.dart';
 import '../viewmodels/proyecto_form_view_model.dart';
 
+/// Formulario para crear un proyecto o, si se indica [id], para editarlo.
 class ProyectoFormPage extends StatelessWidget {
-  const ProyectoFormPage({super.key});
+  const ProyectoFormPage({super.key, this.id});
+  final int? id;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +27,10 @@ class ProyectoFormPage extends StatelessWidget {
       create: (c) => ProyectoFormViewModel(
         c.read<EmpresaRepository>(),
         c.read<LocacionRepository>(),
+        c.read<ProyectoRepository>(),
         c.read<CrearProyecto>(),
+        c.read<ActualizarProyecto>(),
+        idEdicion: id,
       )..cargarMaestras(),
       child: const _FormView(),
     );
@@ -60,6 +67,8 @@ class _FormViewState extends State<_FormView> {
   bool _faltaLocacion = false;
   late DateTime _fecha;
   late int _hora; // minutos desde las 00:00
+  late final ProyectoFormViewModel _vm;
+  bool _precargado = false;
 
   @override
   void initState() {
@@ -74,10 +83,43 @@ class _FormViewState extends State<_FormView> {
       _fecha = DateTime(ahora.year, ahora.month, ahora.day);
       _hora = (ahora.hour + 1) * 60;
     }
+    // Al editar, cuando el proyecto llega del servicio se llenan los campos.
+    _vm = context.read<ProyectoFormViewModel>();
+    _vm.addListener(_precargar);
+  }
+
+  /// Llena el formulario con los datos del proyecto que se está editando.
+  void _precargar() {
+    final o = _vm.original;
+    if (o == null || _precargado || !mounted) return;
+    _precargado = true;
+    setState(() {
+      _titulo.text = o.titulo;
+      _tipo = o.tipo;
+      _empresaSel = o.empresaId;
+      _locacionSel = o.locacionId;
+      _fecha = DateTime(o.fecha.year, o.fecha.month, o.fecha.day);
+      _hora = o.horaInicio;
+      _guion.text = o.guion;
+      _materiales.text = o.materiales;
+      _tiempo.text = o.tiempoEstimado;
+      _outfit.text = o.outfit;
+      _enlace.text = o.enlaceInspiracion;
+      _pago.text = o.pagoAcordado.toStringAsFixed(2);
+    });
+  }
+
+  /// Al editar: true si el usuario cambió la fecha o la hora.
+  bool get _cambioFechaHora {
+    final o = _vm.original;
+    if (o == null) return true;
+    final f = DateTime(o.fecha.year, o.fecha.month, o.fecha.day);
+    return !f.isAtSameMomentAs(_fecha) || o.horaInicio != _hora;
   }
 
   @override
   void dispose() {
+    _vm.removeListener(_precargar);
     for (final c in [
       _titulo,
       _nuevaEmpresa,
@@ -116,7 +158,7 @@ class _FormViewState extends State<_FormView> {
   Future<void> _elegirFecha() async {
     final f = await showDatePicker(
       context: context,
-      initialDate: _fecha,
+      initialDate: _fecha.isBefore(_hoy) ? _hoy : _fecha,
       firstDate: _hoy, // no se pueden elegir días pasados
       lastDate: DateTime(_hoy.year + 5),
     );
@@ -163,7 +205,8 @@ class _FormViewState extends State<_FormView> {
       });
     }
     if (!formOk || faltaEmpresa || faltaLocacion) return;
-    if (_esHoy && _hora < _minutosAhora) {
+    // Al editar, la hora solo se revisa si el usuario la cambió.
+    if (_cambioFechaHora && _esHoy && _hora < _minutosAhora) {
       _aviso('Esa hora ya pasó. Elige una posterior.');
       return;
     }
@@ -173,6 +216,7 @@ class _FormViewState extends State<_FormView> {
     final nuevaLocacion = _locacionSel == _nueva;
 
     final proyecto = Proyecto(
+      id: vm.original?.id ?? 0,
       titulo: _titulo.text.trim(),
       tipo: _tipo,
       empresaId: nuevaEmpresa ? 0 : (_empresaSel ?? 0),
@@ -232,6 +276,13 @@ class _FormViewState extends State<_FormView> {
                     child: Text(
                       'Cancelar',
                       style: TextStyle(color: cs.onSurfaceVariant),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      vm.esEdicion ? 'Editar proyecto' : 'Nuevo proyecto',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
                   TextButton(
@@ -442,7 +493,11 @@ class _FormViewState extends State<_FormView> {
                       ),
                       onPressed: vm.guardando ? null : _guardar,
                       child: Text(
-                        vm.guardando ? 'Guardando...' : 'Guardar Proyecto',
+                        vm.guardando
+                            ? 'Guardando...'
+                            : (vm.esEdicion
+                                ? 'Guardar cambios'
+                                : 'Guardar Proyecto'),
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),

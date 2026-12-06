@@ -72,6 +72,12 @@ GoRouter crearRouter(AuthViewModel auth) {
         builder: (context, state) => const ProyectoFormPage(),
       ),
       GoRoute(
+        path: '/proyectos/:id/editar',
+        builder: (context, state) => ProyectoFormPage(
+          id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+        ),
+      ),
+      GoRoute(
         path: '/proyectos/:id',
         builder: (context, state) => ProyectoDetallePage(
           id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
