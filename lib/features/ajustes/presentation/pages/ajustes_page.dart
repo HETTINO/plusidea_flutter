@@ -37,6 +37,7 @@ class AjustesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tema = context.watch<ThemeViewModel>();
+    final auth = context.watch<AuthViewModel>();
     final textos = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
@@ -96,7 +97,10 @@ class AjustesPage extends StatelessWidget {
                           'Cerrar sesión',
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
-                        Text('Salir de tu cuenta', style: textos.bodySmall),
+                        Text(
+                          auth.email ?? 'Salir de tu cuenta',
+                          style: textos.bodySmall,
+                        ),
                       ],
                     ),
                   ),
