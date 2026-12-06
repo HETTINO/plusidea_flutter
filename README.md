@@ -8,7 +8,7 @@ La app autentica usuarios y gestiona sus datos en un **servicio remoto** (Supaba
 
 - Registro e inicio de sesión reales con JWT, cierre de sesión y restauración de la sesión al abrir la app.
 - Consulta y creación de **empresas** y **locaciones** (entidades maestras).
-- Registro y consulta de **proyectos** (entidad transaccional relacionada con una empresa y una locación).
+- Registro, consulta, **edición y eliminación** de **proyectos** (entidad transaccional relacionada con una empresa y una locación). Eliminar pide confirmación.
 - Lista de proyectos con buscador y filtro por tipo de contenido (Reel, Video largo, Foto/Post, Historia, Unboxing).
 - Detalle de cada proyecto.
 - Validaciones: no se aceptan fechas ni horas pasadas y el pago acordado debe ser mayor a 0.
@@ -36,7 +36,7 @@ Pantalla  ->  ViewModel  ->  Repository (abstracto)  ->  ApiService (dio)  ->  S
 ```
 
 - **Presentación** (`presentation`): pantallas y ViewModels. La pantalla solo dibuja y llama métodos del ViewModel; el ViewModel guarda el estado y avisa con `notifyListeners()`. Nunca hacen solicitudes remotas directas.
-- **Dominio** (`domain`): entidades, contratos de los repositorios (clases abstractas) y casos de uso. `CrearProyecto` concentra una regla de negocio: valida el proyecto y, si el usuario escribió una empresa o locación nueva, la crea antes de registrar el proyecto.
+- **Dominio** (`domain`): entidades, contratos de los repositorios (clases abstractas) y casos de uso. Los casos de uso `CrearProyecto` y `ActualizarProyecto` concentran las reglas de negocio (en `reglas_proyecto.dart`): validan el proyecto y, si el usuario escribió una empresa o locación nueva, la crean antes de guardarlo.
 - **Datos** (`data`): implementaciones de los repositorios. Usan `ApiService`, el único lugar donde se crea `Dio`.
 - **Dependencias**: se entregan con `Provider` desde `main.dart`. Los ViewModels reciben los repositorios por el constructor.
 
@@ -74,6 +74,7 @@ Dentro de cada funcionalidad: `domain/` (entidades, repositorios, casos de uso),
 | `/proyectos`, `/empresas`, `/locaciones`, `/ajustes` | Pestañas principales | Con sesión |
 | `/proyectos/nuevo` | Formulario de proyecto | Con sesión |
 | `/proyectos/:id` | Detalle de un proyecto (ruta con parámetro) | Con sesión |
+| `/proyectos/:id/editar` | Edición de un proyecto | Con sesión |
 
 El `redirect` de `go_router` escucha el estado de la sesión: sin sesión solo se puede entrar a `/login` y `/registro`.
 
@@ -132,12 +133,13 @@ flutter test
 
 - **`dio` con la API REST de Supabase en lugar de su SDK.** Así se cumple el uso de `ApiService` con `dio` y los tokens quedan en `flutter_secure_storage`. El SDK oficial de Supabase guarda la sesión por su cuenta y no permite elegir ese almacenamiento con la misma facilidad.
 - **Sin datos de negocio en el dispositivo.** Toda lista se consulta al servicio remoto; después de crear un proyecto, la lista se vuelve a consultar y no se agrega a mano.
-- **Alcance de las operaciones.** Se implementaron las necesarias para demostrar el flujo: consultar las dos maestras, crear empresas y locaciones, y registrar y consultar proyectos. Editar y eliminar quedaron fuera de esta etapa para concentrar el trabajo en autenticación, arquitectura y manejo de errores.
-- **Un solo caso de uso** (`CrearProyecto`), porque solo ahí hay una regla de negocio que lo justifica. Las demás operaciones son consultas directas al repositorio.
+- **Alcance de las operaciones.** Los proyectos (la entidad transaccional) tienen el ciclo completo: crear, consultar, editar y eliminar. Las empresas y locaciones (maestras) se consultan y se crean, también desde el formulario del proyecto. No se implementó editarlas ni eliminarlas: la base de datos impide borrar una empresa o locación que ya tiene proyectos, y se dejó como trabajo futuro para concentrar el esfuerzo en autenticación, arquitectura y manejo de errores.
+- **Edición de proyectos pasados.** Al editar, la fecha y la hora solo se revisan si el usuario las cambia; así se puede corregir otro dato de una grabación que ya ocurrió.
+- **Dos casos de uso** (`CrearProyecto` y `ActualizarProyecto`), porque solo ahí hay reglas de negocio que los justifican. Consultar y eliminar son llamadas directas al repositorio, sin lógica adicional.
 
 ## Equipo
 
 | Integrante | Responsabilidad principal |
 |---|---|
-| Cristina Cedeño | Servicio remoto en Supabase (tablas y seguridad), `ApiService`, sesión segura, repositorios, caso de uso y pruebas de la capa de datos |
+| Cristina Cedeño | Servicio remoto en Supabase (tablas y seguridad), `ApiService`, sesión segura, repositorios, casos de uso y reglas de negocio |
 | Shirley | Interfaz, ViewModels con `ChangeNotifier`, navegación con `go_router` y estados de la pantalla |
