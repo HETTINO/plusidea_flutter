@@ -8,12 +8,17 @@ class AuthRepositoryImpl implements AuthRepository {
   final ApiService _api;
   final SessionStorage _storage;
 
+  @override
+  Stream<void> get sesionExpirada => _api.sesionExpirada;
+
   Future<void> _guardar(dynamic d) async {
     final access = d['access_token'];
     final refresh = d['refresh_token'];
     if (access == null || refresh == null) {
       throw const AppException(
-          'Cuenta creada. Confirma tu correo antes de iniciar sesión.');
+        'Cuenta creada. Revisa tu correo y confirma tu cuenta antes de iniciar sesión.',
+        needsConfirmation: true,
+      );
     }
     await _storage.save(access as String, refresh as String);
   }
