@@ -43,7 +43,14 @@ class _ProyectosPageState extends State<ProyectosPage> {
     final vm = context.read<ProyectosViewModel>();
     final creado = await context.push<bool>('/proyectos/nuevo');
     // Al volver se consulta otra vez al servicio, no se agrega a mano.
-    if (creado == true) await vm.cargar();
+    if (creado == true) await vm.cargar(mostrarCarga: false);
+  }
+
+  Future<void> _abrir(int id) async {
+    final vm = context.read<ProyectosViewModel>();
+    await context.push('/proyectos/$id');
+    // Al volver del detalle (se pudo editar o eliminar) se consulta de nuevo.
+    if (mounted) await vm.cargar(mostrarCarga: false);
   }
 
   @override
@@ -69,7 +76,11 @@ class _ProyectosPageState extends State<ProyectosPage> {
                     mensajeVacio:
                         'No hay proyectos para mostrar.\nCrea el primero con el botón +.',
                     iconoVacio: Icons.movie_creation_outlined,
-                    child: _Contenido(vm: vm, busqueda: _busqueda),
+                    child: _Contenido(
+                      vm: vm,
+                      busqueda: _busqueda,
+                      onAbrir: _abrir,
+                    ),
                   ),
                 ),
               ],
@@ -82,9 +93,14 @@ class _ProyectosPageState extends State<ProyectosPage> {
 }
 
 class _Contenido extends StatelessWidget {
-  const _Contenido({required this.vm, required this.busqueda});
+  const _Contenido({
+    required this.vm,
+    required this.busqueda,
+    required this.onAbrir,
+  });
   final ProyectosViewModel vm;
   final TextEditingController busqueda;
+  final void Function(int id) onAbrir;
 
   @override
   Widget build(BuildContext context) {
@@ -146,7 +162,7 @@ class _Contenido extends StatelessWidget {
                         const SizedBox(height: 12),
                     itemBuilder: (context, i) => _TarjetaProyecto(
                       proyecto: items[i],
-                      onTap: () => context.push('/proyectos/${items[i].id}'),
+                      onTap: () => onAbrir(items[i].id),
                     ),
                   ),
                 ),
