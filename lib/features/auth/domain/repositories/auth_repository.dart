@@ -8,6 +8,9 @@ abstract class AuthRepository {
   /// Devuelve true si hay una sesión guardada válida.
   Future<bool> restoreSession();
 
+  /// Correo de la cuenta con la sesión iniciada, o null si no se conoce.
+  Future<String?> correoActual();
+
   /// Emite cuando la sesión ya no se puede renovar y hay que volver al login.
   Stream<void> get sesionExpirada;
 }

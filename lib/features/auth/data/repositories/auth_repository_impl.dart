@@ -21,7 +21,14 @@ class AuthRepositoryImpl implements AuthRepository {
       );
     }
     await _storage.save(access as String, refresh as String);
+    final usuario = d['user'];
+    if (usuario is Map && usuario['email'] is String) {
+      await _storage.saveEmail(usuario['email'] as String);
+    }
   }
+
+  @override
+  Future<String?> correoActual() => _storage.email;
 
   @override
   Future<void> signUp(String email, String password) async {
@@ -54,7 +61,10 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<bool> restoreSession() async {
     if (!await _storage.haySesion) return false;
     try {
-      await _api.request('GET', '/auth/v1/user');
+      final usuario = await _api.request('GET', '/auth/v1/user');
+      if (usuario is Map && usuario['email'] is String) {
+        await _storage.saveEmail(usuario['email'] as String);
+      }
       return true;
     } on AppException catch (e) {
       if (e.isNetwork) return true; // hay token; la UI mostrará el reintento
