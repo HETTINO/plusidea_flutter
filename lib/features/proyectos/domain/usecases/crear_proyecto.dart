@@ -24,8 +24,12 @@ class CrearProyecto {
     if (proyecto.titulo.trim().isEmpty) {
       throw const AppException('El título es obligatorio.');
     }
-    if (proyecto.pagoAcordado < 0) {
-      throw const AppException('El pago no puede ser negativo.');
+    if (proyecto.pagoAcordado <= 0) {
+      throw const AppException('El pago acordado debe ser mayor a 0.');
+    }
+    if (_esPasado(proyecto)) {
+      throw const AppException(
+          'La fecha y la hora de la grabación no pueden estar en el pasado.');
     }
     if (!crearEmpresa && proyecto.empresaId == 0) {
       throw const AppException('Elige una empresa o escribe una nueva.');
@@ -46,5 +50,15 @@ class CrearProyecto {
     }
     return _proyectos
         .crear(proyecto.copyWith(empresaId: empresaId, locacionId: locacionId));
+  }
+
+  /// La grabación no puede empezar antes del minuto actual.
+  bool _esPasado(Proyecto p) {
+    final ahora = DateTime.now();
+    final ahoraMin =
+        DateTime(ahora.year, ahora.month, ahora.day, ahora.hour, ahora.minute);
+    final inicio = DateTime(p.fecha.year, p.fecha.month, p.fecha.day)
+        .add(Duration(minutes: p.horaInicio));
+    return inicio.isBefore(ahoraMin);
   }
 }
