@@ -68,4 +68,22 @@ class ProyectoRepositoryImpl implements ProyectoRepository {
     final id = (d.first as Map<String, dynamic>)['id'] as int;
     return getById(id); // se vuelve a consultar al servidor
   }
+
+  @override
+  Future<Proyecto> actualizar(Proyecto p) async {
+    final d = await _api.request('PATCH', '/rest/v1/proyectos',
+        query: {'id': 'eq.${p.id}'},
+        data: _toJson(p),
+        headers: {'Prefer': 'return=representation'}) as List;
+    if (d.isEmpty) throw const AppException('Proyecto no encontrado.');
+    return getById(p.id); // se vuelve a consultar al servidor
+  }
+
+  @override
+  Future<void> eliminar(int id) async {
+    final d = await _api.request('DELETE', '/rest/v1/proyectos',
+        query: {'id': 'eq.$id'},
+        headers: {'Prefer': 'return=representation'}) as List;
+    if (d.isEmpty) throw const AppException('El proyecto ya no existe.');
+  }
 }
